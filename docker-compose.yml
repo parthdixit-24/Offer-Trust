@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: offertrust-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: offertrust
+      POSTGRES_PASSWORD: offertrust_dev_password
+      POSTGRES_DB: offertrust
+    ports:
+      - "5432:5432"
+    volumes:
+      - offertrust_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U offertrust -d offertrust"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: offertrust-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://offertrust:offertrust_dev_password@postgres:5432/offertrust?schema=public
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-in-production-64-char-hex}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90}
+      SIGNING_KEY_ID: ${SIGNING_KEY_ID:-ot-ed25519-v1}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-false}
+    volumes:
+      - offertrust_storage:/app/storage
+
+volumes:
+  offertrust_pgdata:
+  offertrust_storage:

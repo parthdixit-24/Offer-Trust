@@ -1,0 +1,45 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build & caches
+/.next/
+/out/
+/build/
+/dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+/.keys/
+
+# Local Databases & Backups
+*.db
+*.db-journal
+*.db-bak
+*.db.bak
+*.db.qa-bak
+*.sqlite
+*.sqlite3
+prisma/*.db*
+
+# Private Storage & Generated Demo Binaries
+/storage/
+/public/demo-offers/
+
+# Test & QA Artifacts
+/coverage/
+/playwright-report/
+/test-results/
+/qa-reports/test-results/
+/qa-reports/screenshots/
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
