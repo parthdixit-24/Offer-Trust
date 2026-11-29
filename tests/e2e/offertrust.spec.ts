@@ -214,7 +214,7 @@ test.describe("OfferTrust 3.0 — Full E2E Browser, Security & Responsive QA", (
     await page
       .getByRole("button", { name: /Analyze Recruitment Signal/i })
       .click();
-    await expect(page.getByText(/LOOKALIKE DOMAIN/i)).toBeVisible();
+    await expect(page.getByText("LOOKALIKE DOMAIN", { exact: true })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
   });
