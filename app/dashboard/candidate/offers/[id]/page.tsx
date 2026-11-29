@@ -15,6 +15,24 @@ import {
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { useToast } from "@/components/shared/ToastProvider";
 import { formatDateTime, formatINR } from "@/lib/utils";
+import { z } from "zod";
+
+const extractionFields = z.object({
+  companyName: z.string().nullish(),
+  jobTitle: z.string().nullish(),
+  offerRef: z.string().nullish(),
+  recruiterEmail: z.string().nullish(),
+  annualCtc: z.number().nullish(),
+  fixedSalary: z.number().nullish(),
+});
+
+function readExtractedFields(json?: string) {
+  try {
+    return json ? extractionFields.parse(JSON.parse(json)) : null;
+  } catch {
+    return null;
+  }
+}
 
 interface DocumentDetail {
   id: string;
@@ -29,6 +47,7 @@ interface DocumentDetail {
   claimedAnnualCtc: number | null;
   claimedFixedComp: number | null;
   createdAt: string;
+  analysis?: { extractedFieldsJson: string } | null;
   verificationResults: Array<{
     verificationStatus: string;
     riskScore: number;
@@ -125,6 +144,15 @@ export default function CandidateOfferDetailPage() {
   }
 
   const vr = doc.verificationResults[0];
+  const extracted = readExtractedFields(doc.analysis?.extractedFieldsJson);
+  const offerFields = [
+    { label: "Company", used: doc.claimedCompanyName, extracted: extracted?.companyName },
+    { label: "Job title", used: doc.claimedJobTitle, extracted: extracted?.jobTitle },
+    { label: "Offer reference", used: doc.claimedOfferRef, extracted: extracted?.offerRef },
+    { label: "Recruiter email", used: doc.claimedRecruiterEmail, extracted: extracted?.recruiterEmail },
+    { label: "Annual CTC", used: formatINR(doc.claimedAnnualCtc), extracted: formatINR(extracted?.annualCtc) },
+    { label: "Fixed salary", used: formatINR(doc.claimedFixedComp), extracted: formatINR(extracted?.fixedSalary) },
+  ];
   const recommendedActions: string[] = vr
     ? JSON.parse(vr.recommendedActionsJson || "[]")
     : [];
@@ -322,38 +350,24 @@ export default function CandidateOfferDetailPage() {
 
             <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 shadow-sm">
               <h2 className="text-base font-bold mb-3">
-                Extracted & Submitted Offer Metadata
+                Offer details used in verification
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
-                <div>
-                  <span className="text-[var(--text-secondary)] block">Company</span>
-                  <span className="font-semibold">{doc.claimedCompanyName || "—"}</span>
-                </div>
-                <div>
-                  <span className="text-[var(--text-secondary)] block">Job Title</span>
-                  <span className="font-semibold">{doc.claimedJobTitle || "—"}</span>
-                </div>
-                <div>
-                  <span className="text-[var(--text-secondary)] block">Offer Ref</span>
-                  <span className="font-mono font-semibold">{doc.claimedOfferRef || "—"}</span>
-                </div>
-                <div>
-                  <span className="text-[var(--text-secondary)] block">Recruiter Email</span>
-                  <span className="font-semibold">{doc.claimedRecruiterEmail || "—"}</span>
-                </div>
-                <div>
-                  <span className="text-[var(--text-secondary)] block">Annual CTC</span>
-                  <span className="font-semibold">{formatINR(doc.claimedAnnualCtc)}</span>
-                </div>
-                <div>
-                  <span className="text-[var(--text-secondary)] block">Extraction Method</span>
-                  <span className="font-semibold">
-                    {doc.extractionMethod} ({doc.extractionConfidence}%)
-                  </span>
-                </div>
-              </div>
+              <p className="mb-4 text-xs text-[var(--text-secondary)]">
+                Compare the values used in verification with the values read from the letter. Issuer verification is shown separately.
+              </p>
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                {offerFields.map((field) => (
+                  <div key={field.label} className="min-w-0 break-words">
+                    <dt className="font-semibold">{field.label}</dt>
+                    <dd>Used in verification: {field.used || "—"}</dd>
+                    <dd className="text-[var(--text-secondary)]">
+                      Read from letter: {extracted ? field.extracted || "—" : "Unavailable"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               <p className="mt-4 text-[11px] text-[var(--text-secondary)]">
-                Analyzed at {formatDateTime(vr.analyzedAt)}
+                {doc.extractionMethod} ({doc.extractionConfidence}%) · Analyzed at {formatDateTime(vr.analyzedAt)}
               </p>
             </div>
           </div>

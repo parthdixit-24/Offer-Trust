@@ -3,6 +3,21 @@ import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { recordAuditEvent } from "@/lib/audit";
 import { createNotification } from "@/lib/notifications";
+import { isIndependentAppealReviewer, reviewRegistryAppeal } from "@/services/registry-appeals";
+import { z } from "zod";
+
+const submitAppeal = z.object({
+  registryEntryId: z.string().trim().min(1).max(100).optional(),
+  entryCode: z.string().trim().min(1).max(100).optional(),
+  reason: z.string().trim().min(10).max(2000),
+  evidenceNote: z.string().trim().max(2000).optional(),
+}).refine((input) => Boolean(input.registryEntryId || input.entryCode));
+
+const reviewAppeal = z.object({
+  appealId: z.string().trim().min(1).max(100),
+  decision: z.enum(["APPROVED", "REJECTED"]),
+  reviewDecision: z.string().trim().min(5).max(2000),
+});
 
 export async function GET() {
   const auth = await requireRole();
@@ -23,6 +38,8 @@ export async function GET() {
           identifierValue: true,
           scamType: true,
           status: true,
+          decidedById: true,
+          fraudCase: { select: { decisions: { select: { decidedById: true, outcome: true } } } },
         },
       },
       submittedBy: {
@@ -31,7 +48,19 @@ export async function GET() {
     },
   });
 
-  return NextResponse.json({ appeals });
+  return NextResponse.json({
+    appeals: appeals.map(({ registryEntry, ...appeal }) => ({
+      ...appeal,
+      registryEntry: {
+        entryCode: registryEntry.entryCode,
+        identifierValue: registryEntry.identifierValue,
+        scamType: registryEntry.scamType,
+        status: registryEntry.status,
+      },
+      canReview: auth.user.role === "PLATFORM_ADMIN" && ["SUBMITTED", "UNDER_REVIEW"].includes(appeal.status) &&
+        isIndependentAppealReviewer(auth.user.id, registryEntry),
+    })),
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -40,21 +69,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const body = await req.json();
-  const registryEntryId = String(body.registryEntryId || "");
-  const entryCode = String(body.entryCode || "").trim();
-  const reason = String(body.reason || "").trim();
-  const evidenceNote = String(body.evidenceNote || "").trim();
-
-  if ((!registryEntryId && !entryCode) || reason.length < 10) {
+  const input = submitAppeal.safeParse(await req.json().catch(() => null));
+  if (!input.success) {
     return NextResponse.json(
       { error: "Registry entry ID/code and a detailed appeal reason (min 10 chars) are required." },
       { status: 400 }
     );
   }
+  const { registryEntryId, entryCode, reason, evidenceNote } = input.data;
 
   const entry = await prisma.registryEntry.findFirst({
-    where: registryEntryId ? { id: registryEntryId } : { entryCode },
+    where: {
+      ...(registryEntryId ? { id: registryEntryId } : { entryCode }),
+      isPublic: true,
+      status: { in: ["CONFIRMED_FRAUD", "RESTRICTED", "UNDER_APPEAL"] },
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+    },
   });
   if (!entry) {
     return NextResponse.json(
@@ -63,20 +93,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const appeal = await prisma.$transaction(async (tx) => {
-    const created = await tx.appeal.create({
-      data: {
-        registryEntryId: entry.id,
-        submittedById: auth.user.id,
-        reason,
-        evidenceNote: evidenceNote || null,
-      },
-    });
-    await tx.registryEntry.update({
-      where: { id: entry.id },
-      data: { status: "UNDER_APPEAL" },
-    });
-    return created;
+  const appeal = await prisma.appeal.create({
+    data: {
+      registryEntryId: entry.id,
+      submittedById: auth.user.id,
+      reason,
+      evidenceNote: evidenceNote || null,
+    },
   });
 
   await recordAuditEvent({
@@ -97,53 +120,30 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const body = await req.json();
-  const appealId = String(body.appealId || "");
-  const decision = body.decision === "APPROVED" ? "APPROVED" : "REJECTED";
-  const reviewDecision = String(body.reviewDecision || "").trim();
-
-  if (!appealId || reviewDecision.length < 5) {
+  const input = reviewAppeal.safeParse(await req.json().catch(() => null));
+  if (!input.success) {
     return NextResponse.json(
       { error: "Appeal ID and documented review decision are required." },
       { status: 400 }
     );
   }
-
-  const appeal = await prisma.appeal.findUnique({ where: { id: appealId } });
-  if (!appeal) {
-    return NextResponse.json({ error: "Appeal not found." }, { status: 404 });
+  const { appealId, decision, reviewDecision } = input.data;
+  const result = await reviewRegistryAppeal(appealId, auth.user.id, decision, reviewDecision);
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
   }
-
-  await prisma.$transaction(async (tx) => {
-    await tx.appeal.update({
-      where: { id: appeal.id },
-      data: {
-        status: decision,
-        reviewedById: auth.user.id,
-        reviewDecision,
-        reviewedAt: new Date(),
-      },
-    });
-    await tx.registryEntry.update({
-      where: { id: appeal.registryEntryId },
-      data: {
-        status: decision === "APPROVED" ? "CLEARED" : "CONFIRMED_FRAUD",
-        isPublic: decision !== "APPROVED",
-      },
-    });
-  });
 
   await recordAuditEvent({
     actorId: auth.user.id,
     actorRole: "PLATFORM_ADMIN",
     action: "REGISTRY_APPEAL_REVIEWED",
     resourceType: "Appeal",
-    resourceId: appeal.id,
+    resourceId: appealId,
     metadata: { decision, reviewDecision },
   });
 
   await createNotification({
-    userId: appeal.submittedById,
+    userId: result.submittedById,
     type: "APPEAL_DECIDED",
     title: `Registry appeal ${decision.toLowerCase()}`,
     message: `Your appeal has been ${decision.toLowerCase()} by platform administration.`,

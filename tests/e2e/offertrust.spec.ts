@@ -175,9 +175,12 @@ test.describe("OfferTrust 3.0 — Full E2E Browser, Security & Responsive QA", (
     );
     await offerInput.setInputFiles(samplePdf);
     await expect(page.getByLabel("Recruiter email")).toBeVisible();
+    await page.getByLabel("Job title").fill("Candidate supplied title");
     await page.getByRole("button", { name: /Submit & Analyze Offer/i }).click();
     await expect(page).toHaveURL(/\/dashboard\/candidate\/offers\//);
     await expect(page.getByText("SIGNATURE VERIFIED", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Used in verification: Candidate supplied title")).toBeVisible();
+    await expect(page.getByText("Read from letter: Software Development Engineer II")).toBeVisible();
 
     await page.goto("/dashboard/candidate/upload");
     await page.getByText("Try a sample offer", { exact: true }).click();
@@ -247,6 +250,7 @@ test.describe("OfferTrust 3.0 — Full E2E Browser, Security & Responsive QA", (
     await page.getByRole("button", { name: /Sign In/i }).click();
     await expect(page).toHaveURL(/\/dashboard\/admin/);
     await expect(page.getByText(/INTACT/i).first()).toBeVisible();
+    await expect(page.getByText("Requires an independent administrator.")).toBeVisible();
 
     await page.screenshot({
       path: `qa-reports/screenshots/admin-${isMobile ? "mobile" : "desktop"}.png`,

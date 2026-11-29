@@ -38,6 +38,7 @@ interface AdminAppeal {
   id: string;
   reason: string;
   status: string;
+  canReview: boolean;
   registryEntry: { entryCode: string; identifierValue: string; scamType: string };
   submittedBy: { email: string };
 }
@@ -158,18 +159,23 @@ export default function AdminDashboardPage() {
   };
 
   const reviewAppeal = async (appealId: string, decision: "APPROVED" | "REJECTED") => {
+    const reviewDecision = window.prompt("Explain the reason for this appeal decision.")?.trim();
+    if (!reviewDecision) return;
     const res = await fetch("/api/appeals", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         appealId,
         decision,
-        reviewDecision: `Admin appeal decision: ${decision}`,
+        reviewDecision,
       }),
     });
     if (res.ok) {
       pushToast({ type: "success", title: `Appeal ${decision.toLowerCase()}` });
       loadAll();
+    } else {
+      const data = await res.json();
+      pushToast({ type: "error", title: data.error || "Appeal review failed." });
     }
   };
 
@@ -294,7 +300,7 @@ export default function AdminDashboardPage() {
                   <p className="mt-1 font-semibold">{a.registryEntry.identifierValue}</p>
                   <p className="text-[var(--text-secondary)]">Reason: {a.reason} (by {a.submittedBy.email})</p>
                 </div>
-                {a.status === "SUBMITTED" && (
+                {a.canReview && (
                   <div className="flex gap-2">
                     <button type="button" onClick={() => reviewAppeal(a.id, "APPROVED")} className="rounded-lg bg-[#16A34A] px-3 py-1.5 font-semibold text-white">
                       Approve & Clear
@@ -303,6 +309,9 @@ export default function AdminDashboardPage() {
                       Reject Appeal
                     </button>
                   </div>
+                )}
+                {!a.canReview && ["SUBMITTED", "UNDER_REVIEW"].includes(a.status) && (
+                  <p className="text-[var(--text-secondary)]">Requires an independent administrator.</p>
                 )}
               </div>
             ))}
