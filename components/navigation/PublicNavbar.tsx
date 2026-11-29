@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { OfferTrustLogo } from "@/components/brand/OfferTrustLogo";
@@ -10,6 +10,7 @@ import { RoleSelectionModal } from "@/components/navigation/RoleSelectionModal";
 export function PublicNavbar() {
   const [open, setOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"login" | "register" | null>(null);
+  const closeRoleModal = useCallback(() => setModalMode(null), []);
 
   const navLinks = [
     { href: "/", label: "Home" },
@@ -122,7 +123,7 @@ export function PublicNavbar() {
         )}
       </header>
 
-      <RoleSelectionModal mode={modalMode} onClose={() => setModalMode(null)} />
+      <RoleSelectionModal mode={modalMode} onClose={closeRoleModal} />
     </>
   );
 }

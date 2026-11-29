@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -28,12 +28,13 @@ export function GoogleSignInButton({
   mode?: "login" | "register";
 }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const oauthError = searchParams.get("oauth_error");
   const [redirecting, setRedirecting] = useState(false);
 
   const handleGoogle = () => {
     setRedirecting(true);
-    window.location.assign(
+    router.push(
       `/api/auth/google/start?role=${encodeURIComponent(role)}&mode=${encodeURIComponent(mode)}`
     );
   };

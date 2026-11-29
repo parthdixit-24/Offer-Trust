@@ -96,6 +96,9 @@ export async function getOrInitStorageQuota(params: {
     params.scope === "CANDIDATE"
       ? Number(process.env.VAULT_CANDIDATE_QUOTA_BYTES) || 1_073_741_824
       : Number(process.env.VAULT_COMPANY_QUOTA_BYTES) || 5_368_709_120;
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+    throw new Error("Vault quota must be a positive safe integer.");
+  }
 
   if (params.scope === "CANDIDATE" && params.ownerUserId) {
     const agg = await prisma.vaultFile.aggregate({
@@ -103,7 +106,7 @@ export async function getOrInitStorageQuota(params: {
       _sum: { fileSize: true },
     });
     const usedBytes = agg._sum.fileSize ?? 0;
-    return prisma.storageQuota.upsert({
+    const quota = await prisma.storageQuota.upsert({
       where: { ownerUserId: params.ownerUserId },
       create: {
         ownerUserId: params.ownerUserId,
@@ -111,8 +114,9 @@ export async function getOrInitStorageQuota(params: {
         maxBytes,
         usedBytes,
       },
-      update: { usedBytes },
+      update: { maxBytes, usedBytes },
     });
+    return { ...quota, maxBytes: Number(quota.maxBytes), usedBytes: Number(quota.usedBytes) };
   }
 
   if (params.organizationId) {
@@ -121,7 +125,7 @@ export async function getOrInitStorageQuota(params: {
       _sum: { fileSize: true },
     });
     const usedBytes = agg._sum.fileSize ?? 0;
-    return prisma.storageQuota.upsert({
+    const quota = await prisma.storageQuota.upsert({
       where: { organizationId: params.organizationId },
       create: {
         organizationId: params.organizationId,
@@ -129,8 +133,9 @@ export async function getOrInitStorageQuota(params: {
         maxBytes,
         usedBytes,
       },
-      update: { usedBytes },
+      update: { maxBytes, usedBytes },
     });
+    return { ...quota, maxBytes: Number(quota.maxBytes), usedBytes: Number(quota.usedBytes) };
   }
 
   throw new Error("Invalid quota scope.");

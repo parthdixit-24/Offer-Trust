@@ -409,7 +409,7 @@ export function evaluateOfferRisk(input: RiskAssessmentInput): RiskAssessmentOut
 
   const recommendedActions: string[] = [];
   if (verificationStatus === "SIGNATURE_VERIFIED" || verificationStatus === "VERIFIED_BY_ISSUER") {
-    recommendedActions.push("Offer matches the issuer's cryptographic manifest. Safe to store in Compensation Vault.");
+    recommendedActions.push("Keep a copy of the offer and review its terms before accepting.");
   } else {
     if (riskScore >= 46) {
       recommendedActions.push("Do not pay any deposits or share sensitive personal IDs.");

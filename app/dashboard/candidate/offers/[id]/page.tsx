@@ -132,17 +132,17 @@ export default function CandidateOfferDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <Link
             href="/dashboard/candidate"
             className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline mb-2"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
           </Link>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+          <h1 className="break-all text-2xl font-bold text-[var(--text-primary)]">
             {doc.originalFilename}
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] font-mono">
+          <p className="break-all text-xs text-[var(--text-secondary)] font-mono">
             SHA-256: {doc.sha256Hash}
           </p>
         </div>
@@ -209,6 +209,9 @@ export default function CandidateOfferDetailPage() {
                 />
               </div>
               <p className="text-xs font-semibold">{vr.riskLevel} DETECTED RISK</p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Risk indicators and issuer verification are assessed separately.
+              </p>
             </div>
 
             <div className="space-y-2 text-xs">
@@ -252,12 +255,12 @@ export default function CandidateOfferDetailPage() {
             <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 shadow-sm space-y-4">
               <h2 className="text-base font-bold flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-[#F59E0B]" />
-                Explainable Risk Indicators ({vr.ruleResults.length})
+                Risk findings ({vr.ruleResults.length})
               </h2>
               {vr.ruleResults.length === 0 ? (
                 <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 p-4 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4" />
-                  No deterministic risk rules were triggered for this document.
+                  No risk indicators were found in the available information.
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -284,9 +287,9 @@ export default function CandidateOfferDetailPage() {
 
               {recommendedActions.length > 0 && (
                 <div className="pt-2">
-                  <p className="text-xs font-bold text-[var(--text-primary)] mb-1.5">
-                    Recommended Next Steps
-                  </p>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] mb-1.5">
+                    What to do next
+                  </h3>
                   <ul className="list-disc pl-5 space-y-1 text-xs text-[var(--text-secondary)]">
                     {recommendedActions.map((a) => (
                       <li key={a}>{a}</li>

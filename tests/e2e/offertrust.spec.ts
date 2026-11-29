@@ -37,14 +37,29 @@ test.describe("OfferTrust 3.0 — Full E2E Browser, Security & Responsive QA", (
     await expect(page.getByText(/Aether FinTech Pvt Ltd/i).first()).toBeVisible();
     await expect(page.getByText(/PII & Salary Redacted/i)).toBeVisible();
 
+    const firstFaq = page.locator("#faq details").first();
+    await expect(firstFaq.locator("p")).toBeHidden();
+    const question = firstFaq.locator("summary");
+    await question.focus();
+    await page.keyboard.press("Enter");
+    await expect(firstFaq.locator("p")).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(firstFaq.locator("p")).toBeHidden();
+
     // Role Selection Modal (desktop)
     if (!isMobile) {
       await page.getByRole("button", { name: /^Login$/i }).click();
       await expect(
         page.getByRole("dialog")
       ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Close modal" })).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(page.getByRole("link", { name: /Platform Administrator/i })).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name: "Close modal" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(page.getByRole("button", { name: /^Login$/i })).toBeFocused();
     }
 
     // Check public pages
@@ -118,6 +133,12 @@ test.describe("OfferTrust 3.0 — Full E2E Browser, Security & Responsive QA", (
     await page.getByRole("button", { name: /Sign In/i }).click();
     await expect(page).toHaveURL(/\/dashboard\/candidate/);
 
+    const crossOriginWrite = await page.request.patch("/api/notifications", {
+      headers: { Origin: "https://attacker.example" },
+      data: { markAll: true },
+    });
+    expect(crossOriginWrite.status()).toBe(403);
+
     // Check key candidate routes load cleanly
     for (const route of [
       "/dashboard/candidate/vault-files",
@@ -142,16 +163,32 @@ test.describe("OfferTrust 3.0 — Full E2E Browser, Security & Responsive QA", (
 
     // Upload authentic synthetic PDF through real UI
     await page.goto("/dashboard/candidate/upload");
+    const offerInput = page.getByLabel("Choose offer letter");
+    await offerInput.focus();
+    await expect(offerInput).toBeFocused();
+    await expect(page.getByLabel("Recruiter email")).toHaveCount(0);
     const samplePdf = path.join(
       process.cwd(),
       "public",
       "demo-offers",
       "01-authentic-offer.pdf"
     );
-    await page.locator('input[type="file"]').setInputFiles(samplePdf);
+    await offerInput.setInputFiles(samplePdf);
+    await expect(page.getByLabel("Recruiter email")).toBeVisible();
     await page.getByRole("button", { name: /Submit & Analyze Offer/i }).click();
     await expect(page).toHaveURL(/\/dashboard\/candidate\/offers\//);
     await expect(page.getByText("SIGNATURE VERIFIED", { exact: true }).first()).toBeVisible();
+
+    await page.goto("/dashboard/candidate/upload");
+    await page.getByText("Try a sample offer", { exact: true }).click();
+    const paymentSample = page.getByRole("button", { name: "Upfront payment request" });
+    await paymentSample.click();
+    await expect(page.getByRole("status")).toContainText("04-suspicious-payment-scam-offer.pdf");
+    await expect(page.getByLabel("Recruiter email")).toBeVisible();
+    await page.getByRole("button", { name: /Submit & Analyze Offer/i }).click();
+    await expect(page).toHaveURL(/\/dashboard\/candidate\/offers\//);
+    await expect(page.getByRole("heading", { name: /risk findings/i })).toBeVisible();
+    await expect(page.getByText("Do not pay any deposits or share sensitive personal IDs.")).toBeVisible();
 
     // Test Secure Vault upload & persistence across reload
     await page.goto("/dashboard/candidate/vault-files");
@@ -191,6 +228,7 @@ test.describe("OfferTrust 3.0 — Full E2E Browser, Security & Responsive QA", (
     await expect(page).toHaveURL(/\/dashboard\/hr/);
     await page.goto("/dashboard/hr/vault");
     await expect(page.getByRole("heading", { name: /HR Secure Vault/i })).toBeVisible();
+    await expect(page.getByText(/5\.00 GB/)).toBeVisible();
 
     // Company Admin login
     await page.goto("/login/company");
@@ -199,6 +237,8 @@ test.describe("OfferTrust 3.0 — Full E2E Browser, Security & Responsive QA", (
     await page.getByRole("button", { name: /Sign In/i }).click();
     await expect(page).toHaveURL(/\/dashboard\/company/);
     await expect(page.getByText(/Aether FinTech Pvt Ltd/i)).toBeVisible();
+    await page.goto("/dashboard/company/vault");
+    await expect(page.getByText(/5\.00 GB/)).toBeVisible();
 
     // Platform Admin login
     await page.goto("/login/admin");

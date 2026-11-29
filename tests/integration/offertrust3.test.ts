@@ -86,6 +86,20 @@ describe("OfferTrust 3.0 — Google OAuth, Vault, 2FA & Smart Ecosystem", () => 
     expect(suggestDocumentCategory("Software_Offer_Letter.pdf")).toBe("Offer Letter");
   });
 
+  it("supports company vault quotas above the 32-bit integer limit", async () => {
+    const company = await prisma.organization.findFirst({
+      where: { name: "Aether FinTech Pvt Ltd" },
+    });
+    expect(company).not.toBeNull();
+
+    const quota = await getOrInitStorageQuota({
+      scope: "COMPANY",
+      organizationId: company!.id,
+    });
+    expect(quota.maxBytes).toBe(5_368_709_120);
+    expect(() => JSON.stringify(quota)).not.toThrow();
+  });
+
   it("generates and verifies RFC 6238 TOTP 6-digit codes", () => {
     const secret = generateBase32Secret();
     const code = generateTotpCode(secret);

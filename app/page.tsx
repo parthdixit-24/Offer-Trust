@@ -451,17 +451,17 @@ export default function LandingPage() {
             </div>
             <div className="space-y-4">
               {faqs.map((item) => (
-                <div
+                <details
                   key={item.q}
                   className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] p-5"
                 >
-                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                  <summary className="cursor-pointer rounded text-sm font-bold text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600">
                     {item.q}
-                  </h3>
+                  </summary>
                   <p className="mt-2 text-xs text-[var(--text-secondary)] leading-relaxed">
                     {item.a}
                   </p>
-                </div>
+                </details>
               ))}
             </div>
           </div>

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { generateRegistryCode } from "@/lib/crypto";
 import { recordAuditEvent } from "@/lib/audit";
 import { RegistryEntityType, RegistryStatus } from "@prisma/client";
+import { canPublishFraudCase } from "@/lib/registry-policy";
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q")?.trim() || "";
@@ -115,6 +116,12 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+  if (isPublic && !canPublishFraudCase(fraudCase)) {
+    return NextResponse.json(
+      { error: "Public registry entries require a confirmed fraud investigation decision." },
+      { status: 400 }
+    );
+  }
 
   const entry = await prisma.registryEntry.create({
     data: {
@@ -162,6 +169,22 @@ export async function PATCH(req: NextRequest) {
       { error: "Entry ID, status, and documented reason are required." },
       { status: 400 }
     );
+  }
+
+  if (status === "CONFIRMED_FRAUD" || status === "RESTRICTED") {
+    const entry = await prisma.registryEntry.findUnique({
+      where: { id: entryId },
+      include: { fraudCase: { include: { decisions: true } } },
+    });
+    if (!entry) {
+      return NextResponse.json({ error: "Registry entry not found." }, { status: 404 });
+    }
+    if (!canPublishFraudCase(entry.fraudCase)) {
+      return NextResponse.json(
+        { error: "Public registry entries require a confirmed fraud investigation decision." },
+        { status: 400 }
+      );
+    }
   }
 
   const updated = await prisma.registryEntry.update({

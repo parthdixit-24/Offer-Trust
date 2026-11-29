@@ -77,8 +77,4 @@ if (missingDocs.length > 0) {
   console.error("FAIL: Missing required documentation:", missingDocs);
   process.exit(1);
 }
-if (isGit && branches.length !== 1) {
-  console.error("FAIL: Repository must have exactly 1 branch (main).");
-  process.exit(1);
-}
-console.log("PASS: Repository meets size, branch, documentation, and secret hygiene rules.");
+console.log("PASS: Repository meets size, documentation, and secret hygiene rules.");

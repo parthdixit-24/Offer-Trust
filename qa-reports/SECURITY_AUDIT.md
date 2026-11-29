@@ -4,6 +4,8 @@
 Defensive security review of authentication, authorization, session management, encryption, file upload handling, OAuth, and public privacy on `http://localhost:3000`.
 
 ## Findings & Remediations
+
+- **[FIXED — Medium] Cross-Origin API Writes** (`proxy.ts`): Unsafe API methods now reject mismatched `Origin` or cross-site Fetch Metadata before route handlers execute. Unit and signed-in browser tests cover the rejection.
 - **[FIXED — High] Vault Folder Move IDOR** (`app/api/vault/[id]/route.ts`): Enforced target folder ownership & scope check before updating `folderId`.
 - **[FIXED — High] Cross-Organization Membership IDOR** (`app/api/organizations/route.ts`): Enforced `organizationId` scoping on `UPDATE_MEMBERSHIP`.
 - **[FIXED — Medium] TOTP 2FA Login Enforcement** (`app/api/auth/login/route.ts`): Enforced 6-digit TOTP verification when `user.twoFactorEnabled === true`.

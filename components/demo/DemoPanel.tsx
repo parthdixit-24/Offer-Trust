@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Beaker, ChevronUp, ChevronDown, Download, ExternalLink, Loader2 } from "lucide-react";
+import { demoOffers, demoOfferUrl } from "@/lib/demo-offers";
 
 export function DemoPanel() {
   const [open, setOpen] = useState(false);
@@ -14,15 +15,6 @@ export function DemoPanel() {
   ) {
     return null;
   }
-
-  const samples = [
-    { file: "01-authentic-offer.pdf", label: "01. Authentic Signed Offer (v1)" },
-    { file: "02-exact-duplicate-offer.pdf", label: "02. Exact Duplicate Offer" },
-    { file: "03-tampered-compensation-offer.pdf", label: "03. Tampered CTC Offer" },
-    { file: "04-suspicious-payment-scam-offer.pdf", label: "04. Payment Scam Offer" },
-    { file: "05-unregistered-employer-offer.pdf", label: "05. Unregistered Employer" },
-    { file: "06-legitimate-revision-offer.pdf", label: "06. Legitimate Revision (v2)" },
-  ];
 
   const switchRole = async (role: string) => {
     setSwitching(role);
@@ -88,10 +80,10 @@ export function DemoPanel() {
                 Sample Synthetic PDFs
               </p>
               <div className="space-y-1">
-                {samples.map((s) => (
+                {demoOffers.map((s) => (
                   <a
                     key={s.file}
-                    href={`/demo-offers/${s.file}`}
+                    href={demoOfferUrl(s.file)}
                     download
                     className="flex items-center justify-between rounded-lg border border-[var(--border-color)] px-2.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >

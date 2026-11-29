@@ -265,7 +265,7 @@ export default function AdminDashboardPage() {
                   <button type="button" onClick={() => decideFraud(r.fraudCase!.id, "RESOLVED_NO_VIOLATION")} className="rounded-lg border border-[var(--border-color)] px-3 py-1.5 font-semibold">
                     No Violation
                   </button>
-                  <button type="button" onClick={() => publishToRegistry(r)} className="rounded-lg bg-[#0F172A] dark:bg-[#2563EB] px-3 py-1.5 font-semibold text-white">
+                  <button type="button" onClick={() => publishToRegistry(r)} disabled={r.fraudCase.status !== "CONFIRMED_FRAUD"} title={r.fraudCase.status !== "CONFIRMED_FRAUD" ? "Confirm fraud before publishing" : undefined} className="rounded-lg bg-[#0F172A] dark:bg-[#2563EB] px-3 py-1.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
                     Publish to Registry
                   </button>
                 </div>

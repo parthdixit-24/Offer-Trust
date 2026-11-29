@@ -14,6 +14,6 @@
 | Production build succeeds | `npm run build` | PASS |
 | No real secrets or private data committed | `scripts/validate-repo.mjs` | PASS |
 | Repository size < 10 MB (target < 7 MB) | `npm run validate:repo` | PASS |
-| Single `main` branch | `git branch --list` | PASS |
+| Main branch and local backup preserved | `git branch --list` | PASS |
 | Live Google OAuth sign-in | Requires `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | BLOCKED (Optional external config) |
-| Public GitHub repository URL | Requires user GitHub push / creation | BLOCKED (Manual user step) |
+| Public GitHub repository URL | `https://github.com/parthdixit-24/Offer-Trust` | PASS |

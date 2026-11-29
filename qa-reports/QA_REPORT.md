@@ -1,5 +1,18 @@
 # OfferTrust 3.0 — Master QA Report
 
+## Follow-up verification — 2026-11-29
+
+- **TypeScript and ESLint:** passed, with zero lint warnings.
+- **Vitest:** 23/23 tests passed across six files.
+- **Playwright:** 8/8 desktop and mobile browser tests passed against a production build. These now run in CI.
+- **Security:** cross-origin API writes are rejected by the Next.js proxy; a browser test confirms HTTP 403 after sign-in.
+- **Accessibility:** the role dialog now moves focus inside, wraps Tab navigation, and restores focus on close; browser tests verify the keyboard sequence.
+- **Vault:** the company quota uses 64-bit database fields so the configured 5 GB limit works. The integration and browser suites verify it.
+- **Problem alignment:** public Trust Registry entries now require a confirmed fraud case and investigation decision. The admin action stays disabled until confirmation.
+- **Local database:** the quota schema was synchronized after backing up the SQLite database; both existing quota rows retained their values. The backup is in the system temporary directory.
+
+The scores shown by an external evaluator are not reproducible from this repository alone. The earlier results below are retained as historical evidence.
+
 **Session Date**: 2026-11-29  
 **Target Environment**: `http://localhost:3000` (Next.js 16.4.6 Production Build)  
 **Test Frameworks**: Vitest (`npm test`) + Playwright (`npm run test:e2e`)

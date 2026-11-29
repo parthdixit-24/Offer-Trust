@@ -940,8 +940,8 @@ model StorageQuota {
   ownerUserId    String?  @unique
   organizationId String?  @unique
   scope          String   // CANDIDATE | COMPANY
-  maxBytes       Int
-  usedBytes      Int      @default(0)
+  maxBytes       BigInt
+  usedBytes      BigInt   @default(0)
   updatedAt      DateTime @updatedAt
 
   owner        User?         @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
