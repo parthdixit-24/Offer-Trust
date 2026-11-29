@@ -4,13 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run db:generate && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "db:migrate": "prisma db push",
+    "db:generate": "node scripts/prisma-provider.mjs generate",
+    "db:migrate": "node scripts/prisma-provider.mjs push",
     "db:seed": "tsx prisma/seed.ts",
     "validate:repo": "node scripts/validate-repo.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run validate:repo"
